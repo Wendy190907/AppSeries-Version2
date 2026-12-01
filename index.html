@@ -22,7 +22,65 @@
   </header>
 
   <main>
+
+<section id="seccion-auth">
+
+  <h2>Ingresar a mi cuenta</h2>
+
+  <form id="form-registro">
+    <h3>Registrarse</h3>
+
+    <input
+      type="email"
+      id="email-registro"
+      placeholder="Correo electrónico"
+      required
+    >
+
+    <input
+      type="password"
+      id="password-registro"
+      placeholder="Contraseña"
+      required
+    >
+
+    <button type="submit">Registrarse</button>
+  </form>
+
+  <form id="form-login">
+    <h3>Iniciar sesión</h3>
+
+    <input
+      type="email"
+      id="email-login"
+      placeholder="Correo electrónico"
+      required
+    >
+
+    <input
+      type="password"
+      id="password-login"
+      placeholder="Contraseña"
+      required
+    >
+
+    <button type="submit">Iniciar sesión</button>
+  </form>
+
+  <div id="usuario-conectado" hidden>
+    <p>Usuario conectado: <span id="email-actual"></span></p>
+    <button type="button" id="btn-cerrar-sesion">
+      Cerrar sesión
+    </button>
+  </div>
+
+</section>
+
     <form id="form-recomendacion">
+
+      <h2 id="titulo-form">Recomendar una película o serie</h2>
+
+    <input type="hidden" id="id-recomendacion" value="">
       
       <div class="campo">
         <label for="titulo">Título:</label>
@@ -101,6 +159,8 @@
   </main>
   
   <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
   <script src="main.js"></script>
+  <script src="recomendaciones.js"></script>
 </body>
 </html>

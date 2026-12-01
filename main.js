@@ -5,6 +5,9 @@ const portadaInput = document.getElementById('portada');
 const formulario = document.getElementById('form-recomendacion');
 const catalogo = document.getElementById('grid-series');
 
+const tituloForm = document.getElementById('titulo-form');
+const btnSubmit = formulario.querySelector('button[type="submit"]');
+
 // SUBIR IMAGEN A SUPABASE STORAGE
 imagenInput.addEventListener('change', async function () {
 
@@ -46,6 +49,9 @@ imagenInput.addEventListener('change', async function () {
 async function cargarSeries() {
 
     try {
+
+        const usuarioActual = await obtenerUsuarioActual();
+
         const { data, error } = await supabase
             .from('recomendaciones')
             .select('*')
@@ -55,7 +61,7 @@ async function cargarSeries() {
 
         catalogo.innerHTML = '';
 
-        data.forEach(function (serie) {
+        for (const serie of data) {
 
             const tarjeta = document.createElement('article');
             tarjeta.classList.add('card-serie');
@@ -88,8 +94,35 @@ async function cargarSeries() {
             resena.textContent = serie.resena;
             tarjeta.appendChild(resena);
 
-            catalogo.appendChild(tarjeta);
+            // CARGAR COMENTARIOS
+            cargarComentarios(serie.id, tarjeta);
+
+          // BOTONES EDITAR Y ELIMINAR
+    if (usuarioActual && usuarioActual.email === serie.user_email) {
+
+        // BOTÓN EDITAR
+        const botonEditar = document.createElement('button');
+        botonEditar.textContent = 'Editar';
+        botonEditar.classList.add('btn-editar');
+        botonEditar.addEventListener('click', function () {
+        editarSerie(serie);
         });
+
+        tarjeta.appendChild(botonEditar);
+
+            // BOTÓN ELIMINAR
+            const botonEliminar = document.createElement('button');
+            botonEliminar.textContent = 'Eliminar';
+            botonEliminar.classList.add('btn-eliminar');
+            botonEliminar.addEventListener('click', function () {
+            eliminarSerie(serie.id);
+        });
+            tarjeta.appendChild(botonEliminar);
+
+}
+        
+             catalogo.appendChild(tarjeta);
+        }
 
     } catch (error) {
         console.error('Error al cargar las recomendaciones:', error);
@@ -103,6 +136,12 @@ formulario.addEventListener('submit', async function (event) {
 
     event.preventDefault();
 
+    const usuarioActual = await obtenerUsuarioActual();
+
+    if (!usuarioActual) {
+        alert('Tenés que iniciar sesión para publicar una recomendación.');
+        return;
+    }
     const recomendacion = {
         titulo: document.getElementById('titulo').value.trim(),
         genero: document.getElementById('genero').value,
@@ -111,23 +150,41 @@ formulario.addEventListener('submit', async function (event) {
         fecha: document.getElementById('fecha').value || null,
         portada: portadaInput.value.trim() || null,
         resena: document.getElementById('resena').value.trim(),
-        recomendado: document.getElementById('recomendado').checked
+        recomendado: document.getElementById('recomendado').checked,
+        user_email: usuarioActual.email
     };
 
-    try {
+        try {
 
-        const { error } = await supabase
-            .from('recomendaciones')
-            .insert([recomendacion]);
+        const id = document.getElementById('id-recomendacion').value;
 
-        if (error) throw error;
+        let resultado;
 
-        alert('¡Recomendación guardada correctamente!');
+        if (id) {
 
-        formulario.reset();
+            resultado = await supabase
+                .from('recomendaciones')
+                .update(recomendacion)
+                .eq('id', id);
+
+            alert('¡Recomendación actualizada correctamente!');
+
+        } else {
+
+            resultado = await supabase
+                .from('recomendaciones')
+                .insert([recomendacion]);
+
+            alert('¡Recomendación guardada correctamente!');
+
+        }
+
+        if (resultado.error) throw resultado.error;
+
+        cancelarEdicion();
 
         // ACTUALIZAR EL CATÁLOGO AUTOMÁTICAMENTE
-        await cargarSeries();
+         await cargarSeries();
 
     } catch (error) {
 
@@ -137,6 +194,96 @@ formulario.addEventListener('submit', async function (event) {
     }
 });
 
+// EDITAR RECOMENDACIÓN
+function editarSerie(serie) {
 
+    document.getElementById('id-recomendacion').value = serie.id;
+    document.getElementById('titulo').value = serie.titulo;
+    document.getElementById('genero').value = serie.genero;
+    document.getElementById('plataforma').value = serie.plataforma;
+    document.getElementById('puntuacion').value = serie.puntuacion;
+    document.getElementById('fecha').value = serie.fecha || '';
+    document.getElementById('portada').value = serie.portada || '';
+    document.getElementById('resena').value = serie.resena || '';
+    document.getElementById('recomendado').checked = serie.recomendado;
+
+    tituloForm.textContent = 'Editar Recomendación';
+    btnSubmit.textContent = 'Guardar Cambios';
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+
+// ELIMINAR RECOMENDACIÓN (DELETE)
+async function eliminarSerie(id) {
+
+    const confirmar = confirm('¿Estás segura de que querés eliminar esta recomendación?');
+
+    if (!confirmar) return;
+
+    try {
+
+        const { error } = await supabase
+            .from('recomendaciones')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+
+        if (document.getElementById('id-recomendacion').value == id) {
+            cancelarEdicion();
+        }
+
+        alert('¡Recomendación eliminada correctamente!');
+
+        await cargarSeries();
+
+    } catch (error) {
+
+        console.error('Error al eliminar:', error);
+        alert('No se pudo eliminar la recomendación.');
+
+    }
+}
+
+// RESTAURAR EL FORMULARIO
+function cancelarEdicion() {
+
+    formulario.reset();
+
+    document.getElementById('id-recomendacion').value = '';
+
+    tituloForm.textContent = 'Recomendar una película o serie';
+    btnSubmit.textContent = 'Publicar Recomendación';
+
+}
 // CARGAR EL CATÁLOGO AL ABRIR LA APLICACIÓN
 cargarSeries();
+
+// CARGAR COMENTARIOS DE UNA RECOMENDACIÓN
+async function cargarComentarios(id, listaComentarios) {
+
+    const { data, error } = await supabase
+        .from('comentarios')
+        .select('*')
+        .eq('recomendacion_id', id)
+        .order('created_at', { ascending: true });
+
+    if (error) {
+        console.error('Error al cargar comentarios:', error);
+        return;
+    }
+
+    listaComentarios.innerHTML = '';
+
+    data.forEach(function(comentario) {
+
+        const elemento = document.createElement('p');
+        elemento.textContent = comentario.user_email + ': ' + comentario.comentario;
+
+        listaComentarios.appendChild(elemento);
+
+    });
+}
