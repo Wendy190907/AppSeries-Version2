@@ -89,3 +89,31 @@ button {
 button:hover {
   background-color: var(--color-principal);
 }
+
+
+/* CATÁLOGO DE PELÍCULAS Y SERIES */
+#grid-series {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+/* TARJETAS */
+.card-serie {
+  background-color: white;
+  width: 260px;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* IMÁGENES DE LAS PORTADAS */
+.card-serie img {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}

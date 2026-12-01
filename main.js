@@ -4,6 +4,8 @@ const imagenInput = document.getElementById('imagen-file');
 const portadaInput = document.getElementById('portada');
 const formulario = document.getElementById('form-recomendacion');
 const catalogo = document.getElementById('grid-series');
+const busquedaInput = document.getElementById('busqueda-series');
+
 
 const tituloForm = document.getElementById('titulo-form');
 const btnSubmit = formulario.querySelector('button[type="submit"]');
@@ -44,6 +46,8 @@ imagenInput.addEventListener('change', async function () {
     }
 });
 
+// LISTA DE SERIES Y PELÍCULAS
+let todasLasSeries = [];
 
 // MOSTRAR LAS SERIES Y PELÍCULAS (SELECT)
 async function cargarSeries() {
@@ -59,9 +63,18 @@ async function cargarSeries() {
 
         if (error) throw error;
 
+        todasLasSeries = data;
+
         catalogo.innerHTML = '';
 
-        for (const serie of data) {
+        const textoBusqueda = busquedaInput.value.toLowerCase().trim();
+
+        const seriesFiltradas = todasLasSeries.filter(serie =>
+        (serie.titulo || '').toLowerCase().includes(textoBusqueda) ||
+        (serie.genero || '').toLowerCase().includes(textoBusqueda)
+        );
+
+        for (const serie of seriesFiltradas) {
 
             const tarjeta = document.createElement('article');
             tarjeta.classList.add('card-serie');
@@ -261,6 +274,11 @@ function cancelarEdicion() {
 }
 // CARGAR EL CATÁLOGO AL ABRIR LA APLICACIÓN
 cargarSeries();
+
+// BUSCAR SERIES Y PELÍCULAS
+busquedaInput.addEventListener('input', function () {
+    cargarSeries();
+});
 
 // CARGAR COMENTARIOS DE UNA RECOMENDACIÓN
 async function cargarComentarios(id, listaComentarios) {
